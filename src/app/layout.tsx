@@ -3,6 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "LeadRadar AI - Trova clienti pronti a comprare",
+  verification: { google: "D2jm4iYDxU9q73xbi1um0Pmq3XAxAjqJB8vZR46csBA
   description: "Monitoraggio AI in tempo reale di X per lead generation B2B",
 };
 
