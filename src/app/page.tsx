@@ -74,9 +74,11 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <button className="w-full py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition">
+           <Link href="/dashboard" className="block text-center 
+    bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition">
                 Inizia ora
-              </button>
+              </Link>
+
             </div>
           ))}
         </div>
