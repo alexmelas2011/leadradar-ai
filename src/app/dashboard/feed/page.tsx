@@ -9,7 +9,6 @@ type Lead = {
   intentScore: number;
   explanation: string;
   draftReply: string;
-  postUrl?: string;
 };
 
 const initialLeads: Lead[] = [
@@ -21,7 +20,6 @@ const initialLeads: Lead[] = [
     explanation: "Utente sta cercando attivamente un fornitore con budget già stanziato.",
     draftReply:
       "Ciao Marco! Seguiamo proprio e-commerce B2B su SEO tecnica e contenuti ad alta conversione. Se vuoi ti mando 2 casi studio simili in DM!",
-    postUrl: "https://x.com",
   },
 ];
 
@@ -41,16 +39,13 @@ export default function FeedPage() {
     setError("");
 
     try {
-      const res = await fetch("/api/analyze-leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          keyword: keyword.trim(),
-          keywords: [keyword.trim()],
-          businessDescription:
-            businessDesc.trim() || `Attività specializzata in ${keyword.trim()}`,
-          companyName: businessDesc.trim() || "RadarVendite AI User",
-        }),
+      const params = new URLSearchParams({
+        keyword: keyword.trim(),
+        desc: businessDesc.trim() || keyword.trim(),
+      });
+
+      const res = await fetch(`/api/analyze-leads?${params.toString()}`, {
+        method: "GET",
       });
 
       const data = await res.json();
@@ -59,25 +54,16 @@ export default function FeedPage() {
         throw new Error(data.error || "Errore durante l'analisi AI");
       }
 
-      const rawList = Array.isArray(data.leads)
-        ? data.leads
-        : Array.isArray(data)
-        ? data
-        : [];
+      const rawList = Array.isArray(data.leads) ? data.leads : [];
 
       if (rawList.length > 0) {
         const formatted: Lead[] = rawList.map((item: Record<string, unknown>, idx: number) => ({
           id: `${Date.now()}-${idx}`,
-          username: String(item.username || item.author || `@cliente_${idx + 1}`),
-          post: String(item.post || item.content || item.text || ""),
-          intentScore: Number(item.intentScore || item.score || 90),
-          explanation: String(
-            item.explanation || item.reason || "Alta intenzione d'acquisto rilevata dall'AI."
-          ),
-          draftReply: String(
-            item.draftReply || item.reply || item.suggestedReply || ""
-          ),
-          postUrl: String(item.postUrl || "https://x.com"),
+          username: String(item.username || `@cliente_${idx + 1}`),
+          post: String(item.post || ""),
+          intentScore: Number(item.intentScore || 90),
+          explanation: String(item.explanation || "Alta intenzione d'acquisto rilevata dall'AI."),
+          draftReply: String(item.draftReply || ""),
         }));
         setLeads(formatted);
       } else {
@@ -106,7 +92,6 @@ export default function FeedPage() {
         </p>
       </div>
 
-      {/* Form ricerca AI */}
       <form
         onSubmit={handleGenerateLeads}
         className="bg-white rounded-xl border border-slate-200 p-6 mb-8 shadow-sm space-y-4"
@@ -154,7 +139,6 @@ export default function FeedPage() {
         )}
       </form>
 
-      {/* Lista Lead */}
       <div className="space-y-6">
         {leads.map((lead) => (
           <div
