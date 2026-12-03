@@ -3,40 +3,43 @@ import { NextResponse } from "next/server";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { keywords, companyDescription } = body;
+    const { keyword, keywords, businessDescription, companyDescription } = body;
+
+    const searchKw =
+      keyword || (Array.isArray(keywords) ? keywords.join(", ") : keywords) || "";
+    const desc = businessDescription || companyDescription || searchKw;
 
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
-        { error: "GROQ_API_KEY non configurata" },
+        { error: "GROQ_API_KEY non configurata su Vercel" },
         { status: 500 }
       );
     }
 
-    const prompt = `Sei un assistente AI di Lead Generation per social (X/Twitter).
-Azienda: "${companyDescription || "Servizi digitali"}"
-Parole chiave: "${keywords || "clienti, preventivo, consiglio"}"
+    const prompt = `Sei un assistente commerciale B2B/B2C esperto in lead generation.
+Parola chiave cercata: "${searchKw}".
+Attività del cliente: "${desc}".
 
-Genera 3 scenari realistici di potenziali clienti su X/Twitter in italiano coerenti con queste parole chiave.
-Rispondi SOLO con un JSON valido così:
+Genera 3 esempi realistici in italiano di potenziali clienti che sui social (X/Twitter, LinkedIn, forum) stanno cercando esattamente quel servizio o prodotto, con relativa bozza di risposta persuasiva.
+Rispondi SOLO con un oggetto JSON valido con questa struttura esatta:
 {
   "leads": [
     {
-      "username": "@utente_reale",
-      "post": "Richiesta realistica di un cliente che cerca questo servizio",
+      "username": "@nome_utente",
+      "post": "Testo realistico del post del potenziale cliente in italiano",
       "intentScore": 92,
-      "explanation": "Motivo per cui è pronto a comprare",
-      "draftReply": "Risposta naturale e convincente pronta da inviare"
+      "explanation": "Breve spiegazione del perché è un buon lead",
+      "draftReply": "Bozza di risposta commerciale cordiale, naturale e persuasiva in italiano"
     }
-  ],
-  "message": "Analisi AI completata"
+  ]
 }`;
 
-    const response = await fetch("https://groq.com", {
+    const groqRes = await fetch("https://groq.com", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         model: "llama-3.3-70b-versatile",
@@ -46,19 +49,21 @@ Rispondi SOLO con un JSON valido così:
       }),
     });
 
-    const data = await response.json();
-    const firstChoice = data.choices ? data.choices.at(0) : null;
-    const content = firstChoice?.message?.content || "{}";
+    const groqData = await groqRes.json();
+
+    if (!groqRes.ok) {
+      return NextResponse.json(
+        { error: groqData?.error?.message || "Errore nella chiamata a Groq AI" },
+        { status: 500 }
+      );
+    }
+
+    const content = groqData.choices?.[0]?.message?.content || "{}";
     const parsed = JSON.parse(content);
 
-    return NextResponse.json({
-      leads: parsed.leads || [],
-      message: parsed.message || "Analisi AI completata",
-    });
-  } catch (error) {
-    return NextResponse.json(
-      { error: "Errore analisi AI" },
-      { status: 500 }
-    );
+    return NextResponse.json({ leads: parsed.leads || [] });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Errore analisi AI";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
