@@ -7,38 +7,45 @@ const navItems = [
   { href: "/dashboard/feed", label: "Feed Lead in tempo reale", icon: "📡" },
   { href: "/dashboard/campaigns", label: "Campagne & Keyword", icon: "🎯" },
   { href: "/dashboard/settings", label: "Impostazioni Profilo Aziendale", icon: "🏢" },
-  { href: "/dashboard/subscription", label: "Abbonamento", icon: "💳" },
+  { href: "/dashboard/subscription", label: "Piano e Accesso", icon: "💳" },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-72 bg-white border-r border-slate-200 h-screen sticky top-0 flex flex-col">
-      <div className="p-6 border-b">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">LR</div>
-          <span className="font-semibold text-lg">LeadRadar AI</span>
-        </div>
+    <aside className="w-64 bg-slate-900 text-white flex flex-col justify-between p-6 border-r border-slate-800">
+      <div>
+        <Link href="/" className="flex items-center gap-3 mb-10">
+          <div className="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white">
+            RV
+          </div>
+          <span className="text-xl font-bold tracking-tight">RadarVendite AI</span>
+        </Link>
+
+        <nav className="space-y-2">
+          {navItems.map((item) => {
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition ${
+                  isActive
+                    ? "bg-blue-600/20 text-blue-400 border border-blue-500/30"
+                    : "text-slate-400 hover:text-white hover:bg-slate-800"
+                }`}
+              >
+                <span>{item.icon}</span>
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
       </div>
-      <nav className="flex-1 p-4 space-y-1">
-        {navItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${
-              pathname === item.href
-                ? "bg-indigo-50 text-indigo-700"
-                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-            }`}
-          >
-            <span>{item.icon}</span>
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="p-4 border-t text-xs text-slate-500">
-        MVP • Dati mock
+
+      <div className="pt-6 border-t border-slate-800 text-xs text-slate-400">
+        RadarVendite AI • Early Access
       </div>
     </aside>
   );
