@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
-        { error: "GROQ_API_KEY non configurata su Vercel" },
+        { error: "GROQ_API_KEY mancante su Vercel (Environment Variables)" },
         { status: 500 }
       );
     }
@@ -21,8 +21,8 @@ export async function POST(request: Request) {
 Parola chiave cercata: "${searchKw}".
 Attività del cliente: "${desc}".
 
-Genera 3 esempi realistici in italiano di potenziali clienti che sui social (X/Twitter, LinkedIn, forum) stanno cercando esattamente quel servizio o prodotto, con relativa bozza di risposta persuasiva.
-Rispondi SOLO con un oggetto JSON valido con questa struttura esatta:
+Genera 3 esempi realistici in italiano di potenziali clienti che sui social stanno cercando quel servizio o prodotto, con relativa bozza di risposta persuasiva.
+Rispondi SOLO con un oggetto JSON valido con questa struttura:
 {
   "leads": [
     {
@@ -30,7 +30,7 @@ Rispondi SOLO con un oggetto JSON valido con questa struttura esatta:
       "post": "Testo realistico del post del potenziale cliente in italiano",
       "intentScore": 92,
       "explanation": "Breve spiegazione del perché è un buon lead",
-      "draftReply": "Bozza di risposta commerciale cordiale, naturale e persuasiva in italiano"
+      "draftReply": "Bozza di risposta commerciale cordiale e persuasiva in italiano"
     }
   ]
 }`;
@@ -49,21 +49,32 @@ Rispondi SOLO con un oggetto JSON valido con questa struttura esatta:
       }),
     });
 
-    const groqData = await groqRes.json();
-
-    if (!groqRes.ok) {
+    const rawText = await groqRes.text();
+    let groqData: Record<string, unknown> = {};
+    try {
+      groqData = JSON.parse(rawText);
+    } catch {
       return NextResponse.json(
-        { error: groqData?.error?.message || "Errore nella chiamata a Groq AI" },
+        { error: "Risposta non JSON da Groq: " + rawText.slice(0, 150) },
         { status: 500 }
       );
     }
 
-    const content = groqData.choices?.[0]?.message?.content || "{}";
+    if (!groqRes.ok) {
+      const errObj = groqData.error as { message?: string } | undefined;
+      return NextResponse.json(
+        { error: errObj?.message || "Errore Groq HTTP " + groqRes.status },
+        { status: 500 }
+      );
+    }
+
+    const choices = groqData.choices as Array<{ message?: { content?: string } }> | undefined;
+    const content = choices?.[0]?.message?.content || '{"leads":[]}';
     const parsed = JSON.parse(content);
 
     return NextResponse.json({ leads: parsed.leads || [] });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Errore analisi AI";
+    const message = error instanceof Error ? error.message : "Errore interno server";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
