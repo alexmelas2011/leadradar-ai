@@ -9,10 +9,12 @@ export async function POST(request: Request) {
       keyword || (Array.isArray(keywords) ? keywords.join(", ") : keywords) || "";
     const desc = businessDescription || companyDescription || searchKw;
 
-    const apiKey = process.env.GROQ_API_KEY;
+    const rawKey = process.env.GROQ_API_KEY || "";
+    const apiKey = rawKey.trim();
+
     if (!apiKey) {
       return NextResponse.json(
-        { error: "GROQ_API_KEY mancante su Vercel (Environment Variables)" },
+        { error: "GROQ_API_KEY non trovata su Vercel" },
         { status: 500 }
       );
     }
@@ -50,26 +52,26 @@ Rispondi SOLO con un oggetto JSON valido con questa struttura:
     });
 
     const rawText = await groqRes.text();
-    let groqData: Record<string, unknown> = {};
-    try {
-      groqData = JSON.parse(rawText);
-    } catch {
+
+    if (!rawText) {
       return NextResponse.json(
-        { error: "Risposta non JSON da Groq: " + rawText.slice(0, 150) },
+        {
+          error: `Groq ha risposto vuoto (HTTP ${groqRes.status}). Controlla che GROQ_API_KEY su Vercel inizi con gsk_ senza spazi.`,
+        },
         { status: 500 }
       );
     }
+
+    const groqData = JSON.parse(rawText);
 
     if (!groqRes.ok) {
-      const errObj = groqData.error as { message?: string } | undefined;
       return NextResponse.json(
-        { error: errObj?.message || "Errore Groq HTTP " + groqRes.status },
+        { error: groqData?.error?.message || `Errore Groq HTTP ${groqRes.status}` },
         { status: 500 }
       );
     }
 
-    const choices = groqData.choices as Array<{ message?: { content?: string } }> | undefined;
-    const content = choices?.[0]?.message?.content || '{"leads":[]}';
+    const content = groqData.choices?.[0]?.message?.content || '{"leads":[]}';
     const parsed = JSON.parse(content);
 
     return NextResponse.json({ leads: parsed.leads || [] });
